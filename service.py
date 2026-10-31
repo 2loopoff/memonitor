@@ -47,7 +47,7 @@ class Controller:
         self.lock = threading.Lock()
         self.state = read_json(STATE, {})
         if self.state.get('running'):
-            self.state.update(running=False, error='Предыдущий пересчёт прерван. Будет повторён автоматически.')
+            self.state.update(running=False, error='The previous scan was interrupted. It will be retried automatically.')
         self.process = None
         self.stopping = False
         self.save()
@@ -62,7 +62,7 @@ class Controller:
             latest = read_json(DATA_DIR / 'latest.json', {})
             return {**self.state, 'latest': latest.get('time'), 'coverage': latest.get('status'),
                     'warnings': latest.get('warnings', []), 'limitations': latest.get('limitations'),
-                    'schedule': 'Ежедневно в 09:30 МСК; после сна — при пробуждении'}
+                    'schedule': 'Daily at 09:30 MSK; missed scans run after wake'}
 
     def start(self, reason):
         with self.lock:
@@ -92,7 +92,7 @@ class Controller:
             if code != 0 or latest.get('time', '') < self.state['attempt']:
                 raise RuntimeError('refresh failed')
         except Exception:
-            error = 'Не удалось завершить проверку. Показан последний сохранённый замер. Повторная попытка — автоматически или кнопкой «Пересчитать сейчас».'
+            error = 'Scan failed. The last saved snapshot is displayed. Retry automatically or select Scan now.'
         finally:
             with self.lock:
                 self.process = None

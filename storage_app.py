@@ -32,8 +32,8 @@ def directory(name,size,groups,prefix,color='other',note='',depth=0,_index=None)
     kept=[(k,v) for k,v in children if v>=LIMIT][:60]
     for k,v in kept:node['children'].append(directory(k.rsplit('/',1)[-1],v,groups,k,color,depth=depth+1,_index=_index))
     missing=size-sum(v for k,v in kept)
-    if kept and missing>LIMIT:node['children'].append(leaf('Другие файлы',missing,color,'Мелкие файлы и часть, не выделенная отдельными строками.'))
-    if sum(c['bytes'] for c in node['children'])>size+LIMIT:node['note']+=' Размеры родителя и подпапок различаются из-за времени замера или общих блоков.'
+    if kept and missing>LIMIT:node['children'].append(leaf('Other files',missing,color,'Small files and entries not listed separately.'))
+    if sum(c['bytes'] for c in node['children'])>size+LIMIT:node['note']+=' Parent and child sizes differ due to scan timing or shared blocks.'
     return node
 
 def finish(snapshot):
@@ -127,30 +127,30 @@ def collect():
         size=sum(r['bytes'] or 0 for r in selected);n=leaf(name,size,color)
         for r in selected:
             if r['bytes'] is None:continue
-            note='Нижняя оценка: ошибки доступа или лимит обхода.' if r['status']!='measured' else ''
+            note='Lower bound: access errors or scan limits.' if r['status']!='measured' else ''
             if r['bytes']>=LIMIT:n['children'].append(directory(Path(r['path']).name,r['bytes'],r['groups'],r['path'],color,note))
         rem=size-sum(c['bytes'] for c in n['children'])
-        if rem>LIMIT:n['children'].append(leaf('Другие файлы',rem,color))
-        if any(r['status']!='measured' for r in selected):n['note']='Часть каталогов недоступна или проверена не полностью. Неизмеренный объём входит в общий остаток диска.'
+        if rem>LIMIT:n['children'].append(leaf('Other files',rem,color))
+        if any(r['status']!='measured' for r in selected):n['note']='Some directories are unavailable or partially scanned. Unmeasured space is included in the disk remainder.'
         return n
     doc=[r for r in scans if str(Path(r['path']).parent)==str(HOME/'Documents')];lib=[r for r in scans if str(Path(r['path']).parent)==str(HOME/'Library')]
-    nodes.append(grouped('Проекты и документы',doc,'projects'));ln=grouped('Данные приложений и кэши',lib,'applications');ln['note']+=' Containers и Group Containers исключены после повторных зависаний; их размер не подтверждён.';nodes.append(ln)
-    singles={'.codex':('Codex','codex'),'.cache':('Кэши .cache','caches'),'miniconda3':('Miniconda','other'),'Downloads':('Загрузки','downloads')}
+    nodes.append(grouped('Projects and documents',doc,'projects'));ln=grouped('Application data and caches',lib,'applications');ln['note']+=' Containers and Group Containers are excluded; their sizes are unverified.';nodes.append(ln)
+    singles={'.codex':('Codex','codex'),'.cache':('.cache caches','caches'),'miniconda3':('Miniconda','other'),'Downloads':('Downloads','downloads')}
     for key,(name,col) in singles.items():
         r=next((r for r in scans if r['path']==str(HOME/key)), {'bytes':None})
-        if r['bytes'] is not None:nodes.append(directory(name,r['bytes'],r['groups'],r['path'],col,'Нижняя оценка.' if r['status']!='measured' else ''))
-    other=[r for r in scans if str(Path(r['path']).parent)==str(HOME) and Path(r['path']).name not in singles];nodes.append(grouped('Прочие файлы пользователя',other))
+        if r['bytes'] is not None:nodes.append(directory(name,r['bytes'],r['groups'],r['path'],col,'Lower bound.' if r['status']!='measured' else ''))
+    other=[r for r in scans if str(Path(r['path']).parent)==str(HOME) and Path(r['path']).name not in singles];nodes.append(grouped('Other user files',other))
     app=next((r for r in scans if r['path']=='/System/Volumes/Data/Applications'), {'bytes':None})
-    if app['bytes'] is not None:nodes.append(directory('Установленные приложения',app['bytes'],app['groups'],app['path'],'applications','Измеренная часть /Applications.'))
-    sy=[r for r in scans if str(Path(r['path']).parent)=='/System/Volumes/Data' and r!=app];nodes.append(grouped('Системные каталоги и инструменты',sy))
-    nodes.append(leaf('Не удалось распределить',data-known,note='Расчётный остаток: недоступные/исключённые области, общие блоки APFS и изменения во время замера. Не является найденными удаляемыми файлами.'))
-    sy=leaf('macOS, системные тома и APFS',after['CapacityCeiling']-after['CapacityFree']-data)
+    if app['bytes'] is not None:nodes.append(directory('Installed applications',app['bytes'],app['groups'],app['path'],'applications','Measured portion of /Applications.'))
+    sy=[r for r in scans if str(Path(r['path']).parent)=='/System/Volumes/Data' and r!=app];nodes.append(grouped('System directories and tools',sy))
+    nodes.append(leaf('Unallocated',data-known,note='Calculated remainder: inaccessible or excluded areas, shared APFS blocks, and changes during the scan. Not a list of removable files.'))
+    sy=leaf('macOS, system volumes and APFS',after['CapacityCeiling']-after['CapacityFree']-data)
     sy['children']=[leaf(v['Name'],v['CapacityInUse']) for v in after['Volumes'] if 'Data' not in v.get('Roles',[])]
     rem=sy['bytes']-sum(n['bytes'] for n in sy['children'])
-    if rem>0:sy['children'].append(leaf('Метаданные APFS',rem))
-    nodes.extend([sy,leaf('Отдельные служебные разделы',physical-after['CapacityCeiling'],note='Загрузка, восстановление и резерв их разделов.'),leaf('Свободное место',after['CapacityFree'],'free','Свободное пространство общего контейнера APFS.')])
-    root=leaf('Весь диск',physical);root['children']=nodes
-    snapshot=finish({'time':now(),'started':started,'physical':physical,'free':after['CapacityFree'],'freeBefore':before['CapacityFree'],'tree':root,'status':'partial','limitations':'Размеры папок — оценки выделенных блоков. APFS-клоны и жёсткие ссылки между отдельными обходами могут влиять на суммы. Облако, другие устройства, секретные каталоги и симлинки исключены. Containers и Group Containers недоступны для ограниченного обхода.','source':'Свежий ограниченный обход метаданных'})
+    if rem>0:sy['children'].append(leaf('APFS metadata',rem))
+    nodes.extend([sy,leaf('Separate system partitions',physical-after['CapacityCeiling'],note='Boot, recovery, and reserved partition space.'),leaf('Free space',after['CapacityFree'],'free','Free space in the shared APFS container.')])
+    root=leaf('Entire disk',physical);root['children']=nodes
+    snapshot=finish({'time':now(),'started':started,'physical':physical,'free':after['CapacityFree'],'freeBefore':before['CapacityFree'],'tree':root,'status':'partial','limitations':'Folder sizes estimate allocated blocks. APFS clones and hard links across separate scans can affect totals. Cloud storage, other devices, sensitive directories, and symlinks are excluded. Containers and Group Containers are not scanned.','source':'Fresh bounded metadata scan'})
     snapshot['warnings']=[{'path':r['path'],'status':r['status'],'errors':r.get('errors',0),'limited':r.get('limited',False)} for r in scans if r['status']!='measured'] + [{'path':p,'status':'excluded'} for p in unavailable]
     snapshot['inventory']=inventory(scans,bases)
     previous=json.loads((DATA_DIR/'latest.json').read_text()) if (DATA_DIR/'latest.json').exists() else None

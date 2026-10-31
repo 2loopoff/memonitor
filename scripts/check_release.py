@@ -8,11 +8,12 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 PUBLIC_FILES={
     '.gitignore','.githooks/pre-commit','.githooks/pre-push',
-    'README.md','PRIVACY.md','config.py','manage.py','service.py','storage_app.py',
+    'README.md','config.py','manage.py','service.py','storage_app.py',
     'changes.py','colors.json','template.html','welcome.html',
-    'test_changes.py','test_service.py','test_storage_app.py','test_packaging.py',
+    'test_memonitor.py',
     'scripts/check_release.py',
 }
+HISTORICAL_FILES={'PRIVACY.md','test_changes.py','test_service.py','test_storage_app.py','test_packaging.py'}
 PATTERNS={
     'private key':r'-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY',
     'GitHub token':r'\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b',
@@ -25,9 +26,9 @@ PATTERNS={
     'credential in URL':r'https?://[^\s/<>]+:[^\s/<>]+@',
 }
 
-def findings(path, data):
+def findings(path, data, historical=False):
     errors=[]
-    if path not in PUBLIC_FILES:errors.append('file is not allowlisted')
+    if path not in PUBLIC_FILES and not (historical and path in HISTORICAL_FILES):errors.append('file is not allowlisted')
     if len(data)>300_000:errors.append('unexpectedly large source file')
     try:text=data.decode('utf-8')
     except UnicodeDecodeError:return errors+['binary/non-UTF-8 file']
@@ -48,21 +49,21 @@ def check():
         header,path=raw.split(b'\t',1);mode,oid,stage=header.decode().split();path=path.decode()
         if stage!='0':failures.append((path,'unresolved index'))
         if mode not in ('100644','100755'):failures.append((path,'symlink or unsupported mode'))
-        blobs[(path,oid)]=True
+        blobs[(path,oid)]=False
     commits=git('rev-list','--all').decode().splitlines()
     for commit in commits:
         for raw in git('ls-tree','-rz',commit).split(b'\0'):
             if not raw:continue
             header,path=raw.split(b'\t',1);mode,kind,oid=header.decode().split();path=path.decode()
             if mode not in ('100644','100755') or kind!='blob':failures.append((path,'non-regular file in history'))
-            else:blobs[(path,oid)]=True
+            else:blobs.setdefault((path,oid),True)
         meta=git('show','-s','--format=%ae%x00%ce%x00%B',commit).decode().split('\0',2)
         for email in meta[:2]:
             if not re.fullmatch(r'[A-Za-z0-9+_.-]+@users\.noreply\.github\.com',email):
                 failures.append(('commit '+commit[:12],'non-noreply author/committer email'))
         for issue in findings('README.md',meta[2].encode()):failures.append(('commit '+commit[:12],issue))
     for (path,oid) in blobs:
-        for issue in findings(path,git('cat-file','blob',oid)):failures.append((path,issue))
+        for issue in findings(path,git('cat-file','blob',oid),historical=blobs[(path,oid)]):failures.append((path,issue))
         checked.add(path)
     if not checked:failures.append(('index','no files staged or committed'))
     if failures:

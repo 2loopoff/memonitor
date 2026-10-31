@@ -1,38 +1,38 @@
 # memonitor
 
-Локальный монитор места на Mac с интерфейсом Windows 98. Сервер доступен только на `http://127.0.0.1:8767/` и работает без AI, внешних API и облачного хостинга.
+A local macOS disk-space monitor with a Windows 98 interface. Runs independently of AI tools and browser tabs, using only the Python standard library. No external APIs or cloud hosting.
 
-## Возможности
+## Features
 
-- Категории и папки, отсортированные по занимаемому месту; переход внутрь категории.
-- Ежедневный замер в **09:30 Europe/Moscow** с выполнением пропущенного замера после пробуждения.
-- Кнопка «Пересчитать сейчас»; одновременные запуски блокируются.
-- «Изменения»: рост, впервые замеченные объекты, фильтры файлов/папок и поиск по пути.
-- Предупреждения о неполных проверках и сбоях. При ошибке остаётся предыдущий отчёт.
+- Disk usage by category, with folder drill-down and descending size charts.
+- Daily scans at **09:30 Europe/Moscow**, with missed scans resumed after wake.
+- **Scan now** for manual updates; concurrent scans are blocked.
+- **Changes** for growing and first-seen files or folders, with path search and filters.
+- Warnings for partial scans, stale data and failures. Failed scans preserve the previous report.
 
-## Требования
+## Requirements
 
-macOS с APFS и Python **3.11+**. Используется только стандартная библиотека Python; устанавливать пакеты не нужно. Системные команды: `diskutil` и `launchctl`.
+macOS with APFS and **Python 3.11+**. Uses the built-in `diskutil` and `launchctl` commands. No packages to install.
 
-## Запуск
+## Run
 
 ```sh
 python3 service.py
 ```
 
-Откройте `http://127.0.0.1:8767/`. Если снимков ещё нет, сервис выполнит первый замер. До его завершения страница показывает состояние сбора без вымышленных цифр.
+Open **http://127.0.0.1:8767/**. On first launch, the service collects a snapshot; until it finishes, the page displays scan status rather than sample figures.
 
-## Автозапуск
+## Start automatically
 
-Из постоянного расположения клона, используя Python, который останется установлен:
+Run from a permanent checkout using a Python installation that will remain available:
 
 ```sh
 python3 manage.py install
 ```
 
-Создаётся пользовательский LaunchAgent `local.memonitor`, без `sudo`. Он работает после входа в учётную запись, перезапускает сервис при завершении и не требует открытого браузера. При выключенном Mac и после выхода из учётной записи сервис не работает.
+This installs the current user's `local.memonitor` LaunchAgent, without `sudo`. It starts at login and restarts the service if it exits. The browser can stay closed. Scanning pauses while the Mac is asleep, powered off or logged out.
 
-Если порт уже занят старой установкой монитора, сначала остановите её. Установщик не останавливает посторонние процессы и не заменяет существующий LaunchAgent. Не перемещайте клон или интерпретатор после установки; для переноса переустановите LaunchAgent.
+The installer refuses to overwrite an existing LaunchAgent or use an occupied port. Stop an older instance before installing. Reinstall the LaunchAgent if you move the checkout or Python interpreter.
 
 ```sh
 python3 manage.py stop
@@ -40,28 +40,40 @@ python3 manage.py start
 python3 manage.py uninstall
 ```
 
-Удаление автозапуска **не удаляет** замеры.
+Uninstalling removes autostart, **not scan data**. `stop` lasts until the next login or explicit `start`.
 
-## Данные и конфиденциальность
+## Data and measurement limits
 
-По умолчанию рабочие файлы находятся в `~/Library/Application Support/memonitor/`, **вне репозитория**. Для отдельного экземпляра можно задать `MEMONITOR_DATA_DIR`; отдельный порт пока не поддерживается.
+Runtime files live outside the repository, in `~/Library/Application Support/memonitor/`. Override this with `MEMONITOR_DATA_DIR` if needed. The port remains fixed at 8767.
 
-Замеры содержат приватные метаданные: имена и пути файлов, размеры и время наблюдений. Их нельзя публиковать, включая сгенерированный HTML и скриншоты. Подробности и порядок проверки — в [PRIVACY.md](PRIVACY.md).
+The collector reads metadata, not file contents. It excludes other filesystems, cloud directories, symlinks and selected sensitive directories. `Containers` and `Group Containers` are excluded. Scans are bounded to 90 seconds and 700,000 entries per root, with a traversal depth of 25. Reports retain up to five levels of hierarchy and also track large files found deeper in the tree. There is no automatic deletion of user files or old reports.
 
-Сборщик обходит локальные метаданные, без чтения содержимого файлов. Исключает сетевые/другие файловые системы, облачные каталоги, символические ссылки и ряд чувствительных областей. `Containers` и `Group Containers` исключены. Ограничения: 90 секунд и 700 000 записей на корень, глубина обхода 25; структура отчёта до пяти уровней, отдельные крупные файлы учитываются и глубже. Нет автоматического удаления пользовательских данных.
+Sizes estimate allocated blocks. APFS clones, snapshots, cross-scan hard links and changes during collection limit accuracy. **Unallocated** is a calculated remainder, not a list of removable files. Folder size does not guarantee an equivalent amount of reclaimable space.
 
-Размеры основаны на выделенных блоках; общие блоки APFS, снимки, жёсткие ссылки между обходами и изменения во время сбора ограничивают точность. «Не удалось распределить» — расчётный остаток, не найденные файлы для удаления. Размер папки не гарантирует такой же объём освобождённого места.
+Changes compare specific snapshots, with a 1 MB threshold. **First seen** does not establish creation time: an existing file may have crossed the tracking threshold. Folder growth requires complete scans of the corresponding root in both snapshots. Individual file observations can be compared even when the containing directory scan is partial. Parent and child rows are not added together. Tracking and display limits apply; uncertain comparisons are not reported as confirmed growth.
 
-Изменения показываются от 1 МБ между конкретными снимками, не за непрерывный период. «Впервые замечены» не доказывает дату создания: файл мог пересечь порог учёта. Рост папок требует полного обхода корня в обоих снимках. Точные наблюдения одного файла можно сравнить и при неполном обходе родителя. Родительские и вложенные строки не суммируются. Есть ограничения на число учитываемых крупных файлов и показываемых изменений; несопоставимые данные не объявляются ростом.
+## Privacy and publishing
 
-## Разработка и проверки
+Reports contain private metadata, including file names, paths, sizes and observation times. **Never commit generated HTML, snapshots, logs, screenshots, databases, credentials, local settings or generated LaunchAgent files.** A private repository still requires this care.
+
+`.gitignore` denies files by default and allows only reviewed source files. Release checks inspect the Git index and all reachable history for unexpected paths, binary files, symlinks, common credential patterns and personal absolute paths. Commit author and committer emails must use GitHub noreply addresses. Previously published source filenames remain recognized when checking historical commits.
+
+Enable hooks in each new clone and use your public GitHub name and noreply email in the repository's local Git configuration:
+
+```sh
+git config --local core.hooksPath .githooks
+python3 scripts/check_release.py
+git diff --cached
+```
+
+Both pre-commit and pre-push hooks run the release check. It catches known patterns, not every possible sensitive value: review source changes manually as well. Do not bypass hooks or force-add runtime files. New source files require an explicit allowlist update.
+
+The HTTP service binds only to loopback, checks Host and Origin before starting scans, and does not serve arbitrary local files. Do not expose it through a public proxy or tunnel. Local processes running under the same account are outside this isolation boundary.
+
+## Development
 
 ```sh
 python3 -m unittest discover -p 'test_*.py'
-git config --local core.hooksPath .githooks
-python3 scripts/check_release.py
 ```
 
-Тесты используют только искусственные примеры и временные файлы. Они не требуют реального снимка диска и не запускают аудит компьютера.
-
-Снимки, журналы и отчёты накапливаются локально; автоматическая очистка истории не включена. Переносить работающий экземпляр на эту версию следует отдельно — сборка репозитория не меняет уже запущенный сервис.
+Tests use synthetic data and temporary files. They do not scan the computer or require real reports. Application strings and documentation are English; filenames are displayed as stored on disk. Changing the interface language does not change the scan timezone.

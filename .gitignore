@@ -1,7 +1,6 @@
 # Deny by default: only reviewed source files may enter Git.
 /*
 !/.gitignore
-!/PRIVACY.md
 !/README.md
 !/changes.py
 !/colors.json
@@ -10,10 +9,6 @@
 !/service.py
 !/storage_app.py
 !/template.html
-!/test_changes.py
-!/test_packaging.py
-!/test_service.py
-!/test_storage_app.py
 !/welcome.html
 !/.githooks/
 /.githooks/*
@@ -22,3 +17,4 @@
 !/scripts/
 /scripts/*
 !/scripts/check_release.py
+!/test_memonitor.py
