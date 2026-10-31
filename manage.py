@@ -7,7 +7,7 @@ import plistlib
 import socket
 import subprocess
 import sys
-from config import DATA_DIR, ensure_runtime
+from storage_app import DATA_DIR, ensure_runtime
 
 APP=Path(__file__).resolve().parent
 LABEL='local.memonitor'

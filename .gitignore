@@ -2,14 +2,10 @@
 /*
 !/.gitignore
 !/README.md
-!/changes.py
-!/colors.json
-!/config.py
 !/manage.py
 !/service.py
 !/storage_app.py
 !/template.html
-!/welcome.html
 !/.githooks/
 /.githooks/*
 !/.githooks/pre-commit

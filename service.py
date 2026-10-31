@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from config import DATA_DIR, TZ, ensure_runtime
+from storage_app import DATA_DIR, TZ, ensure_runtime
 
 APP = Path(__file__).resolve().parent
 PORT = 8767
@@ -134,7 +134,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 return self.reply(200, (DATA_DIR / 'index.html').read_bytes(), 'text/html; charset=utf-8')
             except OSError:
-                return self.reply(200, (APP / 'welcome.html').read_bytes(), 'text/html; charset=utf-8')
+                return self.reply(200, (APP/'template.html').read_text().replace('__STORAGE_DATA__', '{"snapshots":[]}').encode(), 'text/html; charset=utf-8')
         self.reply(404, {'error': 'Not found'})
 
     def do_POST(self):

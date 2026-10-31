@@ -8,12 +8,12 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 PUBLIC_FILES={
     '.gitignore','.githooks/pre-commit','.githooks/pre-push',
-    'README.md','config.py','manage.py','service.py','storage_app.py',
-    'changes.py','colors.json','template.html','welcome.html',
+    'README.md','manage.py','service.py','storage_app.py',
+    'template.html',
     'test_memonitor.py',
     'scripts/check_release.py',
 }
-HISTORICAL_FILES={'PRIVACY.md','test_changes.py','test_service.py','test_storage_app.py','test_packaging.py'}
+HISTORICAL_FILES={'changes.py','config.py','colors.json','welcome.html','PRIVACY.md','test_changes.py','test_service.py','test_storage_app.py','test_packaging.py'}
 PATTERNS={
     'private key':r'-----BEGIN (?:RSA |EC |OPENSSH |DSA |PGP )?PRIVATE KEY',
     'GitHub token':r'\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{30,})\b',

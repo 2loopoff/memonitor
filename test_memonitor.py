@@ -12,7 +12,7 @@ from unittest.mock import patch
 import manage
 import service
 import storage_app
-from changes import inventory, compare
+from storage_app import inventory, compare
 
 app = storage_app
 s = service
@@ -140,7 +140,7 @@ class EnglishReleaseTests(unittest.TestCase):
  def test_application_strings_are_english(self):
   import re
   root=Path(__file__).parent
-  for name in ('storage_app.py','service.py','template.html','welcome.html','README.md'):
+  for name in ('storage_app.py','service.py','template.html','README.md'):
    with self.subTest(file=name):
     self.assertIsNone(re.search(r'[\u0400-\u04ff]',(root/name).read_text()))
  def test_retired_files_allowed_only_in_history(self):
