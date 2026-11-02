@@ -22,9 +22,9 @@ spec.loader.exec_module(audit)
 
 class AccountingTests(unittest.TestCase):
  def test_relative_root_is_not_its_own_child(self):
-  g={'Documents':10000000,'Documents/A':7000000,'Documents/B':3000000};n=app.directory('Documents',10000000,g,'Documents');self.assertEqual([c['name'] for c in n['children']],['A','B'])
+  g={'Documents':200000000,'Documents/A':140000000,'Documents/B':60000000};n=app.directory('Documents',200000000,g,'Documents');self.assertEqual([c['name'] for c in n['children']],['A','B'])
  def test_remainder_excludes_children(self):
-  g={'/x/a':7000000};n=app.directory('X',10000000,g,'/x');self.assertEqual(sum(c['bytes'] for c in n['children']),10000000)
+  g={'/x/a':140000000};n=app.directory('X',200000000,g,'/x');self.assertEqual(sum(c['bytes'] for c in n['children']),200000000)
  def test_stable_routes_after_order_changes(self):
   def s(values):
    n=app.leaf('root',sum(values));n['children']=[app.leaf('A',values[0]),app.leaf('B',values[1])];return app.finish({'physical':sum(values),'tree':n})
@@ -34,13 +34,58 @@ class AccountingTests(unittest.TestCase):
    p=Path(tmp);(p/'plain').write_bytes(b'x'*4096);(p/'link').symlink_to(p/'plain');(p/'CloudStorage').mkdir();(p/'CloudStorage'/'excluded').write_bytes(b'y'*4096)
    r=app.worker(str(p));self.assertEqual(r['status'],'measured');self.assertFalse(any('excluded' in k or k.endswith('/link') for k in r['groups']));self.assertEqual(r['excluded'],2)
  def test_published_snapshot_totals_and_no_self_children(self):
-  root=app.directory('Example',10_000_000,{'/example/a':7_000_000,'/example/b':3_000_000},'/example');s=app.finish({'tree':root,'physical':10_000_000});self.assertEqual(sum(c['bytes'] for c in s['tree']['children']),s['physical']);ids=set()
+  root=app.directory('Example',200_000_000,{'/example/a':140_000_000,'/example/b':60_000_000},'/example');s=app.finish({'tree':root,'physical':200_000_000});self.assertEqual(sum(c['bytes'] for c in s['tree']['children']),s['physical']);ids=set()
   def check(n):
    self.assertNotIn(n['id'],ids);ids.add(n['id']);self.assertLessEqual(sum(c['bytes'] for c in n['children']),n['bytes']+1000000)
    for c in n['children']:
     if n.get('path'):self.assertNotEqual(c.get('path'),n['path'])
     check(c)
   check(s['tree'])
+
+class AdaptiveDepthTests(unittest.TestCase):
+ def test_threshold_inclusive_and_deep_large_chain(self):
+  for size in (99_999_999,100_000_000,100_000_001):
+   groups={'/root'+('/child'*n):size for n in range(10)}
+   tree=app.directory('root',size,groups,'/root');depth=0
+   while tree['children']:tree=tree['children'][0];depth+=1
+   self.assertEqual(depth,9 if size>100_000_000 else 0)
+ def test_small_sibling_collapsed_without_losing_parent_total(self):
+  groups={'/root/big':180_000_000,'/root/big/data':180_000_000,'/root/small':20_000_000,'/root/small/data':20_000_000}
+  tree=app.directory('root',200_000_000,groups,'/root')
+  self.assertEqual(sum(c['bytes'] for c in tree['children']),200_000_000)
+  self.assertTrue(tree['children'][0]['children']);self.assertEqual(tree['children'][1]['children'],[])
+ def test_worker_measures_nested_totals_and_retains_only_large_detail(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);deep=p.joinpath(*['nested']*10);deep.mkdir(parents=True)
+   (deep/'big').write_bytes(b'x'*16384)
+   small=p/'small';small.mkdir();(small/'tiny').write_bytes(b'x'*4096)
+   (p/'hardlink').hardlink_to(small/'tiny')
+   with patch.object(app,'HOME',p),patch.object(app,'DETAIL_THRESHOLD',8192),patch.object(app,'LIMIT',1):r=app.worker(str(p))
+   self.assertEqual(r['status'],'measured')
+   self.assertIn(str(deep/'big'),r['groups']);self.assertNotIn(str(small/'tiny'),r['groups'])
+   unique={}
+   for f in [p,*p.rglob('*')]:
+    z=f.lstat();unique[(z.st_dev,z.st_ino)]=z.st_blocks*512
+   self.assertEqual(r['bytes'],sum(unique.values()))
+   self.assertIn(str(deep/'big'),r['files'])
+ def test_depth_limit_and_access_error_are_partial(self):
+  with tempfile.TemporaryDirectory() as tmp:
+   p=Path(tmp);(p/'child').mkdir();(p/'child'/'data').write_bytes(b'x'*4096)
+   with patch.object(app,'HOME',p),patch.object(app,'MAX_DEPTH',1):r=app.worker(str(p))
+   self.assertEqual(r['status'],'partial');self.assertTrue(r['limited'])
+   with patch.object(app,'HOME',p),patch.object(app.os,'scandir',side_effect=PermissionError):r=app.worker(str(p))
+   self.assertEqual(r['status'],'partial');self.assertEqual(r['errors'],1)
+ def test_expanding_old_small_folder_is_not_new_data(self):
+  def inv(size,groups):
+   return inventory([{'path':'/root','status':'measured','detail_threshold':100_000_000,'detail_depth':64,'groups':{'/root':size,**groups},'kinds':{p:'directory' for p in ['/root',*groups]}}])
+  old=inv(80_000_000,{});new=inv(120_000_000,{'/root/child':120_000_000})
+  c=compare(old,new,'a','b')
+  self.assertEqual([r['path'] for r in c['rows']],['/root']);self.assertEqual(c['unverified'],1)
+ def test_legacy_typed_depth_is_not_new_directory(self):
+  old=inventory([{'path':'/root','status':'measured','groups':{'/root':200_000_000},'kinds':{'/root':'directory'}}])
+  path='/root/a/b/c/d/e/f'
+  new=inventory([{'path':'/root','status':'measured','detail_depth':64,'groups':{path:200_000_000},'kinds':{path:'directory'}}])
+  self.assertEqual(compare(old,new,'a','b')['rows'],[])
 
 class ServiceTests(unittest.TestCase):
  def test_schedule_catches_up_after_sleep(self):

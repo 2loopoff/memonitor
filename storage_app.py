@@ -18,6 +18,8 @@ REPORTS=DATA_DIR/'reports'
 SKIP={'CloudStorage','Mobile Documents','CloudDocs','Keychains','.ssh','.aws','Volumes'}
 COLORS={'projects': '#306CE8', 'git': '#DE8C2D', 'caches': '#268F79', 'applications': '#8A64C9', 'videos': '#D56D7F', 'downloads': '#559AAD', 'codex': '#647FC5', 'other': '#8E98A7', 'free': '#E7E9ED'}
 LIMIT=1_000_000
+DETAIL_THRESHOLD=100_000_000
+MAX_DEPTH=64
 
 MIN_BYTES = 1_000_000
 MAX_ROWS = 2000
@@ -25,7 +27,7 @@ MAX_ROWS = 2000
 def inventory(scans, bases=()):
     roots={}; entries={}
     for scan in scans:
-        root=scan['path']; roots[root]={'complete':scan['status']=='measured', 'files_complete':not scan.get('tracking_limited',False), 'typed':'kinds' in scan}
+        root=scan['path']; roots[root]={'complete':scan['status']=='measured', 'files_complete':not scan.get('tracking_limited',False), 'typed':'kinds' in scan, 'detail_threshold':scan.get('detail_threshold'), 'detail_depth':scan.get('detail_depth',5)}
         kinds=scan.get('kinds',{})
         for path,size in scan.get('groups',{}).items():
             if size>=MIN_BYTES:
@@ -60,6 +62,12 @@ def compare(before, after, before_time, after_time):
             covered=bool(b and b['complete'] and b['files_complete'])
             if covered and not b['typed'] and len(Path(path).relative_to(n['root']).parts)>5:covered=False
             if not b:covered=str(Path(n['root']).parent) in before.get('bases',[])
+            if b and n['kind']=='directory':
+                # Expanded coverage must not turn existing deep folders into new data.
+                if len(Path(path).relative_to(n['root']).parts)>b.get('detail_depth',5):covered=False
+                if b.get('detail_threshold') is not None and path!=n['root']:
+                    parent=old.get(str(Path(path).parent))
+                    if not parent or parent['bytes']<=b['detail_threshold']:covered=False
             if not covered or not a['complete']:
                 result['unverified']+=1;continue
             row.update(status='first_seen',delta=None)
@@ -77,7 +85,7 @@ def leaf(name,size,color='other',note='',path=None):
     return {'name':name,'bytes':size,'color':COLORS.get(color,color),'note':note,'path':path,'children':[]}
 def directory(name,size,groups,prefix,color='other',note='',depth=0,_index=None):
     node=leaf(name,size,color,note,prefix)
-    if depth>=5:return node
+    if size<=DETAIL_THRESHOLD or depth>=MAX_DEPTH:return node
     prefix=prefix.rstrip('/')
     if _index is None:
         index={}
@@ -106,42 +114,55 @@ def finish(snapshot):
     return snapshot
 
 def worker(path):
-    started=time.monotonic();root=Path(path);device=root.lstat().st_dev;groups={str(root):0};seen=set();stack=[(root,0)];errors=excluded=count=0;limited=False;kinds={};files={};tracking_limited=False
+    started=time.monotonic();root=Path(path);device=root.lstat().st_dev
+    seen=set();errors=excluded=count=0;limited=False;files={};tracking_limited=False
     if device != HOME.lstat().st_dev:
         return {'path':str(root),'bytes':None,'status':'excluded','excluded':1}
-    while stack:
-        if time.monotonic()-started>90 or count>700000:limited=True;break
-        folder,depth=stack.pop()
-        try:
-            s=folder.lstat()
-            if s.st_dev!=device or stat.S_ISLNK(s.st_mode) or folder.name in SKIP or getattr(s,'st_flags',0)&0x40000000:excluded+=1;continue
-            items=[(str(folder),s)]
-            if stat.S_ISDIR(s.st_mode):
+
+    def exhausted():
+        nonlocal limited
+        if time.monotonic()-started>90 or count>=700000:
+            limited=True;return True
+        return False
+
+    def visit(folder,depth,s):
+        nonlocal errors,excluded,count,limited,tracking_limited
+        q=str(folder)
+        if s.st_dev!=device or stat.S_ISLNK(s.st_mode) or folder.name in SKIP or getattr(s,'st_flags',0)&0x40000000:
+            excluded+=1;return 0,{},{}
+        ident=(s.st_dev,s.st_ino)
+        if ident in seen:return 0,{},{}
+        seen.add(ident)
+        total=s.st_blocks*512
+        if stat.S_ISREG(s.st_mode):
+            if total>=LIMIT:
+                if len(files)<20000:files[q]={'bytes':total,'identity':str(s.st_dev)+':'+str(s.st_ino)}
+                else:tracking_limited=True
+                return total,{q:total},{q:'file'}
+            return total,{},{}
+        if not stat.S_ISDIR(s.st_mode):return 0,{},{}
+        groups={};kinds={}
+        if depth>=MAX_DEPTH:
+            limited=True
+        else:
+            try:
                 with os.scandir(folder) as entries:
                     for e in entries:
-                        if time.monotonic()-started>90:limited=True;break
+                        if exhausted():break
                         try:
                             z=e.stat(follow_symlinks=False);count+=1
-                            if z.st_dev!=device or stat.S_ISLNK(z.st_mode) or e.name in SKIP or getattr(z,'st_flags',0)&0x40000000:excluded+=1;continue
-                            if stat.S_ISDIR(z.st_mode):
-                                if depth<25:stack.append((Path(e.path),depth+1))
-                                else:limited=True
-                            elif stat.S_ISREG(z.st_mode):items.append((e.path,z))
+                            size,children,types=visit(Path(e.path),depth+1,z)
+                            total+=size;groups.update(children);kinds.update(types)
                         except OSError:errors+=1
-            for q,z in items:
-                ident=(z.st_dev,z.st_ino)
-                if ident in seen:continue
-                seen.add(ident);b=z.st_blocks*512
-                kind='directory' if stat.S_ISDIR(z.st_mode) else 'file'
-                if kind=='file' and b>=LIMIT:
-                    if len(files)<20000:files[q]={'bytes':b,'identity':str(z.st_dev)+':'+str(z.st_ino)}
-                    else:tracking_limited=True
-                rel=os.path.relpath(q,root);parts=[] if rel=='.' else rel.split('/')
-                for n in range(min(len(parts),5)+1):
-                    k=str(root)+('/'+'/'.join(parts[:n]) if n else '');groups[k]=groups.get(k,0)+b
-                    kinds[k]=kind if n==len(parts) else 'directory'
-        except OSError:errors+=1
-    return {'path':str(root),'bytes':groups[str(root)],'groups':groups,'kinds':kinds,'files':files,'tracking_limited':tracking_limited,'errors':errors,'excluded':excluded,'limited':limited,'status':'partial' if errors or limited else 'measured'}
+            except OSError:errors+=1
+        # Metadata is needed to measure totals; retain detail only for large folders.
+        if total<=DETAIL_THRESHOLD:groups={};kinds={}
+        groups[q]=total;kinds[q]='directory'
+        return total,groups,kinds
+
+    size,groups,kinds=visit(root,0,root.lstat())
+    groups.setdefault(str(root),size)
+    return {'path':str(root),'bytes':size,'groups':groups,'kinds':kinds,'files':files,'tracking_limited':tracking_limited,'detail_threshold':DETAIL_THRESHOLD,'detail_depth':MAX_DEPTH,'errors':errors,'excluded':excluded,'limited':limited,'status':'partial' if errors or limited else 'measured'}
 
 def disk():
     r=subprocess.run(['/usr/sbin/diskutil','apfs','list','-plist'],capture_output=True,check=True,timeout=12)
