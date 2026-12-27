@@ -12,7 +12,17 @@
 .service-box{margin:0 0 18px;padding:10px 12px;background:#ffffdf;border:2px groove #fff;line-height:1.6;font-size:12px}.service-box[hidden]{display:none}.service-box details{margin:3px 0;padding:0}.service-box ul{margin:5px 0;padding-left:22px}.service-box .error{color:#980000;font-weight:bold}
 
 [hidden]{display:none!important}.view-tabs{display:flex;gap:3px;margin:0 0 15px;border-bottom:1px solid #808080}.view-tabs a{color:#000;text-decoration:none;padding:8px 18px;background:#b5b5b5;border:2px solid;border-color:#fff #808080 #808080 #fff;position:relative}.view-tabs a.active{background:#c0c0c0;border-bottom-color:#c0c0c0;margin-bottom:-1px;font-weight:bold}.changes-heading{display:flex;align-items:center;gap:15px;margin-bottom:8px}.badge{font-size:11px;border:1px inset #fff;padding:3px 7px}.comparison{font-size:12px;margin:0 0 18px}.change-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}.change-filters select,.change-filters input{background:white;color:black;border:2px inset #fff;border-radius:0;font:inherit;padding:5px}.change-filters label{display:flex;align-items:center;gap:6px}.change-filters input{flex:1;min-width:160px}.change-warning{background:#ffffdf;padding:8px;border:1px inset #fff;font-size:12px}.change-table-wrap{background:white;border:2px inset #fff;overflow-x:auto}.change-table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px}.change-table th{text-align:left;background:#c0c0c0;border:1px outset #fff;padding:7px 9px;font-weight:normal}.change-table td{padding:11px 9px;border-bottom:1px solid #eee;vertical-align:middle}.change-table .change-path{width:50%;max-width:0;overflow-wrap:anywhere}.change-path a,.change-path strong{color:#000080;font-size:13px;font-weight:bold}.change-path span{display:block;font-size:11px;color:#555;margin-top:4px}.number{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}.growth{color:#006b28;font-weight:bold;position:relative;padding-bottom:17px!important}.growth-meter{height:3px;background:#268347;display:block;position:absolute;bottom:7px;right:9px;max-width:calc(100% - 18px)}#changes-empty{padding:24px;text-align:center;color:#555}.change-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}.command{background:#c0c0c0;padding:6px 16px;border:2px outset #fff} .stat em{display:none}
-#language-button{width:37px;font-size:12px;letter-spacing:.4px;margin-right:3px}
+.settings{position:relative;margin-right:3px}
+#settings-button{display:flex;align-items:center;gap:8px;width:auto;padding:0 7px;font:12px Tahoma,Arial,sans-serif}
+#settings-button::after{content:"";border:4px solid transparent;border-top:5px solid currentColor;border-bottom:0}
+#settings-button[aria-expanded=true]{border-color:#000 #fff #fff #000;box-shadow:inset 1px 1px #808080}
+.settings-menu{position:absolute;z-index:5;right:0;top:calc(100% + 2px);width:164px;padding:3px;background:var(--face);border:2px solid;border-color:#fff #000 #000 #fff;box-shadow:inset -1px -1px #808080,2px 2px 0 #0005}
+.settings-heading{font-size:12px;font-weight:bold;padding:5px 8px 6px;border-bottom:1px solid #808080;box-shadow:0 1px #fff;margin-bottom:3px}
+.settings-menu button{display:flex;align-items:center;width:100%;padding:6px 8px;border:0;background:transparent;text-align:left;gap:6px}
+.settings-menu button::before{content:"";width:14px;font-weight:bold}
+.settings-menu [aria-checked=true]::before{content:"✓"}
+.settings-menu button:hover,.settings-menu button:focus-visible{color:white;background:var(--blue);outline-color:white}
+@media(pointer:coarse){.settings-menu button{min-height:40px}}
 .menu{flex-wrap:wrap}
 .date{max-width:100%}
 @media(max-width:600px){.navigation{flex-direction:column;align-items:stretch;gap:7px}.date{align-self:flex-end}.menu a,.menu button{padding:5px}}
@@ -20,7 +30,16 @@
 </head>
 <body>
 <div class="window" id="app-window">
-<header><div class="top"><a class="brand" href="#disk"><span class="drive" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16M8 17h1M12 17h1"/></svg></span><span data-i18n>Mac Storage</span> </a><div class="title-buttons"><button type="button" class="title-button" id="language-button">RU</button><button class="title-button" id="expand-button" aria-label="Maximize window" aria-pressed="false">▣</button></div></div><nav class="menu" aria-label="Toolbar"><a href="#disk" data-i18n>Entire disk</a><button id="up-button" disabled data-i18n>Up one level</button><button id="refresh-button" disabled>Scan now</button><span class="schedule" data-i18n>Daily · 09:30 local time</span></nav></header>
+<header><div class="top"><a class="brand" href="#disk"><span class="drive" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16M8 17h1M12 17h1"/></svg></span><span data-i18n>Mac Storage</span> </a><div class="title-buttons">
+<div class="settings" id="settings">
+  <button type="button" class="title-button" id="settings-button" aria-haspopup="menu" aria-expanded="false" aria-controls="language-menu" data-i18n>Settings</button>
+  <div class="settings-menu" id="language-menu" role="menu" aria-labelledby="language-heading" hidden>
+    <div class="settings-heading" id="language-heading" role="presentation" data-i18n>Language</div>
+    <button type="button" role="menuitemradio" lang="en" tabindex="-1" aria-checked="false">English</button>
+    <button type="button" role="menuitemradio" lang="ru" tabindex="-1" aria-checked="false">Русский</button>
+  </div>
+</div>
+<button class="title-button" id="expand-button" aria-label="Maximize window" aria-pressed="false">▣</button></div></div><nav class="menu" aria-label="Toolbar"><a href="#disk" data-i18n>Entire disk</a><button id="up-button" disabled data-i18n>Up one level</button><button id="refresh-button" disabled>Scan now</button><span class="schedule" data-i18n>Daily · 09:30 local time</span></nav></header>
 <main>
 <nav class="view-tabs" aria-label="Views"><a id="disk-tab" href="#disk" data-i18n>Disk usage</a><a id="changes-tab" href="#changes" data-i18n>Changes</a></nav>
 <div class="navigation"><div class="address"><span data-i18n>Address:</span><nav class="crumbs" id="crumbs" aria-label="Category path"></nav></div><select id="date" class="date" aria-label="Snapshot date"></select></div>
@@ -48,6 +67,8 @@
 (()=>{'use strict';const DATA=JSON.parse(document.getElementById('storage-data').textContent);let selected=DATA.snapshots.length-1;
 const $=id=>document.getElementById(id);
 const translations={
+  "Settings":"Настройки",
+  "Language":"Язык",
   "Mac Storage":"Место на Mac",
   "Local to this computer":"Локально на вашем компьютере",
   "Maximize window":"Развернуть окно",
@@ -173,10 +194,7 @@ function applyLanguage(){
   for(const [e,key] of labels)e.textContent=t(key);
   for(const [e,attr,key] of attributes)e.setAttribute(attr,t(key));
   updateWindowLabel();
-  const button=$('language-button');
-  button.textContent=lang==='ru'?'EN':'RU';
-  button.setAttribute('aria-label',lang==='ru'?'EN · Switch to English':'RU · Переключить на русский');
-  button.lang=lang==='ru'?'en':'ru';
+  for(const item of languages)item.setAttribute('aria-checked',String(item.lang===lang));
   $('date').replaceChildren();
   for(let i=DATA.snapshots.length-1;i>=0;i--){
     const option=el('option','',datefmt.format(new Date(DATA.snapshots[i].time)));
@@ -187,11 +205,54 @@ function applyLanguage(){
   render();
   renderService();
 }
-$('language-button').addEventListener('click',()=>{
-  lang=lang==='ru'?'en':'ru';
+const settings=$('settings-button');
+const menu=$('language-menu');
+const languages=[...menu.querySelectorAll('[role=menuitemradio]')];
+function openSettings(item){
+  menu.hidden=false;
+  settings.setAttribute('aria-expanded','true');
+  item.focus({preventScroll:true});
+}
+function closeSettings(restoreFocus=false){
+  menu.hidden=true;
+  settings.setAttribute('aria-expanded','false');
+  if(restoreFocus)settings.focus({preventScroll:true});
+}
+settings.addEventListener('click',()=>{
+  if(menu.hidden)openSettings(languages.find(item=>item.lang===lang));
+  else closeSettings(true);
+});
+settings.addEventListener('keydown',event=>{
+  if(event.key==='ArrowDown'||event.key==='ArrowUp'){
+    event.preventDefault();
+    openSettings(event.key==='ArrowDown'?languages[0]:languages.at(-1));
+  }
+});
+menu.addEventListener('keydown',event=>{
+  const i=languages.indexOf(document.activeElement);
+  switch(event.key){
+    case 'Escape':closeSettings(true);break;
+    case 'Home':languages[0].focus();break;
+    case 'End':languages.at(-1).focus();break;
+    case 'ArrowDown':languages[(i+1)%languages.length].focus();break;
+    case 'ArrowUp':languages.at(i-1).focus();break;
+    case 'Tab':closeSettings(true);return;
+    default:return;
+  }
+  event.preventDefault();
+});
+for(const item of languages)item.addEventListener('click',()=>{
+  closeSettings(true);
+  if(lang===item.lang)return;
+  lang=item.lang;
   try{localStorage.setItem('memonitor.language',lang)}catch{}
   applyLanguage();
 });
+function dismissSettings(event){
+  if(!menu.hidden&&!$('settings').contains(event.target))closeSettings();
+}
+document.addEventListener('pointerdown',dismissSettings);
+document.addEventListener('focusin',dismissSettings);
 function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;}
 function find(id){let n=DATA.snapshots[selected].tree,chain=[n];for(const part of id.split('/').slice(1)){const next=n.children.find(c=>c.id===n.id+'/'+part);if(!next)return [DATA.snapshots[selected].tree];n=next;chain.push(n)}return chain}
 function ceiling(max){if(max<=0)return 1;const rough=max/4,base=10**Math.floor(Math.log10(rough));return ([1,2,2.5,5,10].find(x=>x*base>=rough)||10)*base*4}
