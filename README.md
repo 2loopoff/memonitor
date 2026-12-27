@@ -82,7 +82,7 @@ Override this location with `MEMONITOR_DATA_DIR` before installation if needed. 
 
 The app reads metadata, not file contents, and never deletes user files. Cloud folders, other filesystems, symlinks and selected sensitive areas are excluded; `Containers` and `Group Containers` are not scanned. Folder detail expands beyond five levels, up to a safety limit of 64, only when a folder exceeds **100 MB** (100,000,000 allocated bytes). Smaller folders remain single rows, including folders of exactly 100 MB. Measuring a folder total still requires visiting descendant metadata; their detailed hierarchy is discarded below the threshold. File change tracking remains enabled. Scans remain bounded to 90 seconds and 700,000 entries per root; incomplete results are marked as partial. Sizes estimate allocated blocks and can be affected by shared APFS blocks and scan timing. **Unallocated** is an unexplained remainder, not removable files. **Changes** compares snapshots from 1 MB upward; **First seen** is an observation, not proof of creation. Incomplete folder scans are not treated as confirmed growth. Parent and child rows are not added together.
 
-The server listens only on this Mac. Do not expose it through a public tunnel or proxy. Choose English or Russian from the **Language** menu in the title bar. The dashboard starts in English and remembers your choice in this browser. File names and paths stay unchanged.
+The server listens only on this Mac. Do not expose it through a public tunnel or proxy. Choose English or Russian from **The language** next to **Scan now** on the toolbar. The dashboard starts in English and remembers your choice in this browser. File names and paths stay unchanged.
 
 ## Development
 
