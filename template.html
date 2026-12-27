@@ -12,28 +12,32 @@
 .service-box{margin:0 0 18px;padding:10px 12px;background:#ffffdf;border:2px groove #fff;line-height:1.6;font-size:12px}.service-box[hidden]{display:none}.service-box details{margin:3px 0;padding:0}.service-box ul{margin:5px 0;padding-left:22px}.service-box .error{color:#980000;font-weight:bold}
 
 [hidden]{display:none!important}.view-tabs{display:flex;gap:3px;margin:0 0 15px;border-bottom:1px solid #808080}.view-tabs a{color:#000;text-decoration:none;padding:8px 18px;background:#b5b5b5;border:2px solid;border-color:#fff #808080 #808080 #fff;position:relative}.view-tabs a.active{background:#c0c0c0;border-bottom-color:#c0c0c0;margin-bottom:-1px;font-weight:bold}.changes-heading{display:flex;align-items:center;gap:15px;margin-bottom:8px}.badge{font-size:11px;border:1px inset #fff;padding:3px 7px}.comparison{font-size:12px;margin:0 0 18px}.change-filters{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:12px}.change-filters select,.change-filters input{background:white;color:black;border:2px inset #fff;border-radius:0;font:inherit;padding:5px}.change-filters label{display:flex;align-items:center;gap:6px}.change-filters input{flex:1;min-width:160px}.change-warning{background:#ffffdf;padding:8px;border:1px inset #fff;font-size:12px}.change-table-wrap{background:white;border:2px inset #fff;overflow-x:auto}.change-table{width:100%;border-collapse:collapse;font-size:12px;min-width:560px}.change-table th{text-align:left;background:#c0c0c0;border:1px outset #fff;padding:7px 9px;font-weight:normal}.change-table td{padding:11px 9px;border-bottom:1px solid #eee;vertical-align:middle}.change-table .change-path{width:50%;max-width:0;overflow-wrap:anywhere}.change-path a,.change-path strong{color:#000080;font-size:13px;font-weight:bold}.change-path span{display:block;font-size:11px;color:#555;margin-top:4px}.number{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}.growth{color:#006b28;font-weight:bold;position:relative;padding-bottom:17px!important}.growth-meter{height:3px;background:#268347;display:block;position:absolute;bottom:7px;right:9px;max-width:calc(100% - 18px)}#changes-empty{padding:24px;text-align:center;color:#555}.change-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px}.command{background:#c0c0c0;padding:6px 16px;border:2px outset #fff} .stat em{display:none}
+#language-button{width:37px;font-size:12px;letter-spacing:.4px;margin-right:3px}
+.menu{flex-wrap:wrap}
+.date{max-width:100%}
+@media(max-width:600px){.navigation{flex-direction:column;align-items:stretch;gap:7px}.date{align-self:flex-end}.menu a,.menu button{padding:5px}}
 </style>
 </head>
 <body>
 <div class="window" id="app-window">
-<header><div class="top"><a class="brand" href="#disk"><span class="drive" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16M8 17h1M12 17h1"/></svg></span>Mac Storage <span class="local">Local to this computer</span></a><div class="title-buttons"><button class="title-button" id="expand-button" aria-label="Maximize window" aria-pressed="false">▣</button></div></div><nav class="menu" aria-label="Toolbar"><a href="#disk"><u>E</u>ntire disk</a><button id="up-button" disabled><u>U</u>p one level</button><button id="refresh-button" disabled>Scan now</button><span class="schedule">Daily · 09:30 local time</span></nav></header>
+<header><div class="top"><a class="brand" href="#disk"><span class="drive" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16M8 17h1M12 17h1"/></svg></span><span data-i18n>Mac Storage</span> </a><div class="title-buttons"><button type="button" class="title-button" id="language-button">RU</button><button class="title-button" id="expand-button" aria-label="Maximize window" aria-pressed="false">▣</button></div></div><nav class="menu" aria-label="Toolbar"><a href="#disk" data-i18n>Entire disk</a><button id="up-button" disabled data-i18n>Up one level</button><button id="refresh-button" disabled>Scan now</button><span class="schedule" data-i18n>Daily · 09:30 local time</span></nav></header>
 <main>
-<nav class="view-tabs" aria-label="Views"><a id="disk-tab" href="#disk">Disk usage</a><a id="changes-tab" href="#changes">Changes</a></nav>
-<div class="navigation"><div class="address"><span>Address:</span><nav class="crumbs" id="crumbs" aria-label="Category path"></nav></div><select id="date" class="date" aria-label="Snapshot date"></select></div>
+<nav class="view-tabs" aria-label="Views"><a id="disk-tab" href="#disk" data-i18n>Disk usage</a><a id="changes-tab" href="#changes" data-i18n>Changes</a></nav>
+<div class="navigation"><div class="address"><span data-i18n>Address:</span><nav class="crumbs" id="crumbs" aria-label="Category path"></nav></div><select id="date" class="date" aria-label="Snapshot date"></select></div>
 <section class="service-box" id="service-box" aria-live="polite"><div id="service-summary">Connecting to background service…</div><details id="service-details" hidden><summary id="service-count">Scan issues</summary><ul id="service-issues"></ul></details></section>
-<div id="disk-panel"><div class="title-row"><div><h1 id="title"></h1></div><div class="total"><b id="total"></b><span id="total-label">in the selected category</span></div></div>
+<div id="disk-panel"><div class="title-row"><div><h1 id="title"></h1></div><div class="total"><b id="total"></b><span id="total-label"></span></div></div>
 
 <div class="stats" id="stats"></div>
-<section class="chart" aria-label="Category sizes in descending order"><div class="chart-head"><span>Source</span><span id="unit">Size, GB</span><span class="right">Size</span><span></span></div><div id="bars"></div><div class="axis"><span></span><div class="ticks" id="ticks"></div><span></span><span></span></div></section>
-<a class="back" id="back" href="#disk" hidden>← Up one level</a>
+<section class="chart" aria-label="Category sizes in descending order"><div class="chart-head"><span data-i18n>Source</span><span id="unit"></span><span class="right" data-i18n>Size</span><span></span></div><div id="bars"></div><div class="axis"><span></span><div class="ticks" id="ticks"></div><span></span><span></span></div></section>
+<a class="back" id="back" href="#disk" hidden data-i18n>← Up one level</a>
 </div>
 <section id="changes-panel" hidden>
-<div class="changes-heading"><h1>Changes</h1><span class="badge">From 1 MB</span></div>
+<div class="changes-heading"><h1 data-i18n>Changes</h1><span class="badge" data-i18n>From 1 MB</span></div>
 <p id="comparison" class="comparison"></p>
-<div class="change-filters"><label>Show <select id="change-status" aria-label="Show"><option value="growth">Grown</option><option value="first_seen">First seen</option></select></label><label>Type <select id="change-kind" aria-label="Type"><option value="all">Files and folders</option><option value="file">Files</option><option value="directory">Folders</option></select></label><input id="change-search" type="search" aria-label="Search by path" placeholder="Search by path"></div>
+<div class="change-filters"><label><span data-i18n>Show</span> <select id="change-status" aria-label="Show"><option value="growth" data-i18n>Grown</option><option value="first_seen" data-i18n>First seen</option></select></label><label><span data-i18n>Type</span> <select id="change-kind" aria-label="Type"><option value="all" data-i18n>Files and folders</option><option value="file" data-i18n>Files</option><option value="directory" data-i18n>Folders</option></select></label><input id="change-search" type="search" aria-label="Search by path" placeholder="Search by path"></div>
 <p id="change-warning" class="change-warning" hidden></p>
-<div class="change-table-wrap"><table class="change-table"><thead><tr><th>File / folder</th><th>Type</th><th>Before</th><th>Now</th><th>Growth</th></tr></thead><tbody id="change-rows"></tbody></table><p id="changes-empty"></p></div>
-<div class="change-bottom"><span id="change-count"></span><button class="command" id="changes-more" hidden>Show 50 more</button></div>
+<div class="change-table-wrap"><table class="change-table"><thead><tr><th data-i18n>File / folder</th><th data-i18n>Type</th><th data-i18n>Before</th><th data-i18n>Now</th><th data-i18n>Growth</th></tr></thead><tbody id="change-rows"></tbody></table><p id="changes-empty"></p></div>
+<div class="change-bottom"><span id="change-count"></span><button class="command" id="changes-more" hidden data-i18n>Show 50 more</button></div>
 </section>
 <div class="foot"><span id="measured"></span></div>
 
@@ -42,57 +46,255 @@
 <script type="application/json" id="storage-data">__STORAGE_DATA__</script>
 <script>
 (()=>{'use strict';const DATA=JSON.parse(document.getElementById('storage-data').textContent);let selected=DATA.snapshots.length-1;
-const $=id=>document.getElementById(id);const fmt=n=>new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);const format=n=>n>=1e9?fmt(n/1e9)+' GB':n>=1e6?fmt(n/1e6)+' MB':n>=1e3?fmt(n/1e3)+' KB':n+' B';
-const lower=n=>/lower bound|some directories|measured portion|Containers/i.test(n.note||'');const amount=n=>(lower(n)?'≥ ':'')+format(n.bytes);
-const datefmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset'});
+const $=id=>document.getElementById(id);
+const translations={
+  "Mac Storage":"Место на Mac",
+  "Local to this computer":"Локально на вашем компьютере",
+  "Maximize window":"Развернуть окно",
+  "Restore window":"Восстановить размер окна",
+  "Toolbar":"Панель инструментов",
+  "Entire disk":"Весь диск",
+  "Up one level":"На уровень выше",
+  "Scan now":"Пересчитать сейчас",
+  "Daily · 09:30 local time":"Ежедневно · 09:30 по местному времени",
+  "Views":"Разделы",
+  "Disk usage":"Место на диске",
+  "Changes":"Изменения",
+  "Address:":"Адрес:",
+  "Category path":"Путь категории",
+  "Snapshot date":"Дата замера",
+  "Connecting to background service…":"Подключение к фоновому сервису…",
+  "Scan issues":"Проблемы при проверке",
+  "Category sizes in descending order":"Размеры категорий по убыванию",
+  "Source":"Источник",
+  "Size":"Размер",
+  "← Up one level":"← На уровень выше",
+  "From 1 MB":"От 1 МБ",
+  "Show":"Показать",
+  "Grown":"Выросли",
+  "First seen":"Впервые замечены",
+  "Type":"Тип",
+  "Files and folders":"Файлы и папки",
+  "Files":"Файлы",
+  "Folders":"Папки",
+  "Search by path":"Поиск по пути",
+  "File / folder":"Файл / папка",
+  "Before":"Было",
+  "Now":"Сейчас",
+  "Growth":"Прирост",
+  "Show 50 more":"Ещё 50",
+  "GB":"ГБ", "MB":"МБ", "KB":"КБ", "B":"Б",
+  "Free":"Свободно",
+  "Used and reserved":"Занято и зарезервировано",
+  "Category size":"Размер категории",
+  "Share of disk":"Доля диска",
+  "Entries":"Записей",
+  "Open category":"Открыть категорию",
+  "Snapshot":"Замер",
+  "Historical snapshot":"Архивный замер",
+  "Not comparable":"Не сопоставлено",
+  "Listed":"В списке",
+  "Showing":"Показано",
+  "of":"из",
+  "File":"Файл",
+  "Folder":"Папка",
+  "No comparable snapshot":"Нет сопоставимого замера",
+  "No entries":"Нет записей",
+  "No snapshots yet":"Замеров пока нет",
+  "Saved copy · service disconnected":"Сохранённая копия · сервис не подключён",
+  "Scanning…":"Идёт пересчёт…",
+  "Scan failed":"Ошибка пересчёта",
+  "Stale data":"Данные устарели",
+  "Partial scan":"Неполный замер",
+  "Incomplete checks":"Неполные проверки",
+  "excluded":"исключено из обхода",
+  "scan timed out":"превышено время проверки",
+  "access or read error":"нет доступа или ошибка чтения",
+  "scan limit reached":"достигнут лимит обхода",
+  "access errors":"ошибки доступа",
+  "Service unavailable · saved snapshot displayed":"Сервис недоступен · показан сохранённый замер",
+  "Service unavailable":"Сервис недоступен",
+  "Could not start scan":"Не удалось запустить пересчёт"
+};
+const categories={
+  "Entire disk":"Весь диск",
+  "Projects and documents":"Проекты и документы",
+  "Application data and caches":"Данные приложений и кэши",
+  ".cache caches":"Кэши .cache",
+  "Downloads":"Загрузки",
+  "Other user files":"Прочие файлы пользователя",
+  "Installed applications":"Установленные приложения",
+  "System directories and tools":"Системные каталоги и инструменты",
+  "Unallocated":"Не удалось распределить",
+  "macOS, system volumes and APFS":"macOS, системные тома и APFS",
+  "APFS metadata":"Метаданные APFS",
+  "Separate system partitions":"Отдельные служебные разделы",
+  "Free space":"Свободное место",
+  "Other files":"Другие файлы"
+};
+const categoryKeys=new Map(Object.entries(categories).flatMap(([en,ru])=>[[en,en],[ru,en]]));
+function categoryKey(n){
+  // Only top-level categories and generated rollups are labels. Preserve real names.
+  const key=categoryKeys.get(n.name);
+  if(!key)return null;
+  if(n.id==='disk'||n.id.split('/').length===2)return key;
+  return !n.path && (key==='Other files'||key==='APFS metadata') ? key : null;
+}
+function displayName(n){
+  const key=categoryKey(n);
+  return key ? (lang==='ru'?categories[key]:key) : n.name;
+}
+let lang=document.documentElement.lang;
+try{
+  const saved=localStorage.getItem('memonitor.language');
+  if(saved==='ru'||saved==='en')lang=saved;
+}catch{}
+const t=key=>lang==='ru' ? translations[key]??key : key;
+const labels=[...document.querySelectorAll('[data-i18n]')].map(e=>[e,e.textContent]);
+const attributes=[];
+for(const attr of ['aria-label','placeholder']){
+  for(const e of document.querySelectorAll('['+attr+']'))attributes.push([e,attr,e.getAttribute(attr)]);
+}
+let locale,datefmt,numbers;
+const fmt=n=>numbers.format(n);
+const format=n=>n>=1e9?fmt(n/1e9)+' '+t('GB'):n>=1e6?fmt(n/1e6)+' '+t('MB'):n>=1e3?fmt(n/1e3)+' '+t('KB'):n+' '+t('B');
+const lower=n=>/lower bound|some directories|measured portion|Containers|нижняя оценка|часть каталогов|измеренная часть/i.test(n.note||'');
+const amount=n=>(lower(n)?'≥ ':'')+format(n.bytes);
 const localdate=d=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+function updateWindowLabel(){
+  $('expand-button').setAttribute('aria-label',t($('app-window').classList.contains('expanded')?'Restore window':'Maximize window'));
+}
+function applyLanguage(){
+  document.documentElement.lang=lang;
+  document.title=t('Mac Storage');
+  locale=lang==='ru'?'ru-RU':'en-GB';
+  numbers=new Intl.NumberFormat(locale,{minimumFractionDigits:2,maximumFractionDigits:2});
+  datefmt=new Intl.DateTimeFormat(locale,{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset'});
+  for(const [e,key] of labels)e.textContent=t(key);
+  for(const [e,attr,key] of attributes)e.setAttribute(attr,t(key));
+  updateWindowLabel();
+  const button=$('language-button');
+  button.textContent=lang==='ru'?'EN':'RU';
+  button.setAttribute('aria-label',lang==='ru'?'EN · Switch to English':'RU · Переключить на русский');
+  button.lang=lang==='ru'?'en':'ru';
+  $('date').replaceChildren();
+  for(let i=DATA.snapshots.length-1;i>=0;i--){
+    const option=el('option','',datefmt.format(new Date(DATA.snapshots[i].time)));
+    option.value=i;
+    $('date').append(option);
+  }
+  $('date').value=selected;
+  render();
+  renderService();
+}
+$('language-button').addEventListener('click',()=>{
+  lang=lang==='ru'?'en':'ru';
+  try{localStorage.setItem('memonitor.language',lang)}catch{}
+  applyLanguage();
+});
 function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;}
-for(let i=DATA.snapshots.length-1;i>=0;i--){const o=el('option','',datefmt.format(new Date(DATA.snapshots[i].time)));o.value=i;$('date').append(o)}$('date').value=selected;
 function find(id){let n=DATA.snapshots[selected].tree,chain=[n];for(const part of id.split('/').slice(1)){const next=n.children.find(c=>c.id===n.id+'/'+part);if(!next)return [DATA.snapshots[selected].tree];n=next;chain.push(n)}return chain}
 function ceiling(max){if(max<=0)return 1;const rough=max/4,base=10**Math.floor(Math.log10(rough));return ([1,2,2.5,5,10].find(x=>x*base>=rough)||10)*base*4}
-function render(){if(!DATA.snapshots.length){$('disk-panel').hidden=true;$('changes-panel').hidden=true;$('date').hidden=true;$('crumbs').textContent='No snapshots yet';$('measured').textContent='No snapshots yet';return;}const changesView=location.hash==='#changes';$('disk-panel').hidden=changesView;$('changes-panel').hidden=!changesView;$('disk-tab').classList.toggle('active',!changesView);$('changes-tab').classList.toggle('active',changesView);$('up-button').disabled=changesView;$('crumbs').parentElement.style.visibility=changesView?'hidden':'';if(changesView){renderChanges();return;}let id;try{id=decodeURIComponent(location.hash.slice(1))||'disk'}catch{id='disk'}const chain=find(id),node=chain.at(-1),snap=DATA.snapshots[selected];$('title').textContent=node.name;document.title=node.name+' · Mac Storage';$('total').textContent=amount(node);$('total-label').textContent='';
-$('crumbs').replaceChildren();chain.forEach((n,i)=>{if(i)$('crumbs').append(el('span','','/'));const item=el(i===chain.length-1?'strong':'a','',n.name);if(item.tagName==='A')item.href='#'+n.id;$('crumbs').append(item)});
+function render(){if(!DATA.snapshots.length){$('disk-panel').hidden=true;$('changes-panel').hidden=true;$('date').hidden=true;$('crumbs').textContent=t('No snapshots yet');$('measured').textContent=t('No snapshots yet');return;}const changesView=location.hash==='#changes';$('disk-panel').hidden=changesView;$('changes-panel').hidden=!changesView;$('disk-tab').classList.toggle('active',!changesView);$('changes-tab').classList.toggle('active',changesView);$('up-button').disabled=changesView;$('crumbs').parentElement.style.visibility=changesView?'hidden':'';if(changesView){renderChanges();return;}let id;try{id=decodeURIComponent(location.hash.slice(1))||'disk'}catch{id='disk'}const chain=find(id),node=chain.at(-1),snap=DATA.snapshots[selected];$('title').textContent=displayName(node);document.title=displayName(node)+' · '+t('Mac Storage');$('total').textContent=amount(node);$('total-label').textContent='';
+$('crumbs').replaceChildren();chain.forEach((n,i)=>{if(i)$('crumbs').append(el('span','','/'));const item=el(i===chain.length-1?'strong':'a','',displayName(n));if(item.tagName==='A')item.href='#'+n.id;$('crumbs').append(item)});
 const children=[...node.children].sort((a,b)=>b.bytes-a.bytes);
-$('stats').replaceChildren();const summary=chain.length===1? [['Free',format(snap.free),'in the main container'],['Used and reserved',format(snap.physical-snap.free),'across the SSD'],['Unallocated',format(snap.tree.children.find(n=>n.name==='Unallocated')?.bytes||0),'unverified']] : [['Category size',amount(node),''],['Share of disk',fmt(node.bytes/snap.physical*100)+' %',''],['Entries',String(children.length),'']];summary.forEach(([label,v,sub])=>{const d=el('div','stat');d.append(el('span','',label),el('b','',v));$('stats').append(d)});
-$('bars').replaceChildren();const display=children.length?children:[node];const max=display[0].bytes;const unit=max>=1e9?1e9:max>=1e6?1e6:1e3;const unitname=unit===1e9?'GB':unit===1e6?'MB':'KB';const ceilingValue=ceiling(max/unit);$('unit').textContent='Size, '+unitname;
-for(const item of display){const row=el(children.length?'a':'div','row');if(children.length){row.href='#'+item.id;row.setAttribute('aria-label',item.name+', '+amount(item)+'. Open category')}row.style.setProperty('--series',item.color);const label=el('span','label');label.append(el('span','swatch'),el('span','',item.name));const plot=el('span','plot');const bar=el('span','bar');bar.style.setProperty('--w',Math.max(.15,item.bytes/unit/ceilingValue*100)+'%');plot.append(bar);row.append(label,plot,el('span','value',amount(item)),el('span','arrow',children.length?'›':''));$('bars').append(row)}
-$('ticks').replaceChildren();for(let i=0;i<=4;i++)$('ticks').append(el('span','',new Intl.NumberFormat('en-GB',{maximumFractionDigits:2}).format(ceilingValue*i/4)+(i===4?' '+unitname:'')));
+$('stats').replaceChildren();
+const summary=chain.length===1 ? [
+  [t('Free'),format(snap.free)],
+  [t('Used and reserved'),format(snap.physical-snap.free)],
+  [lang==='ru'?'Не распределено':'Unallocated',format(snap.tree.children.find(n=>categoryKey(n)==='Unallocated')?.bytes||0)]
+] : [[t('Category size'),amount(node)],[t('Share of disk'),fmt(node.bytes/snap.physical*100)+' %'],[t('Entries'),String(children.length)]];
+for(const [label,value] of summary){
+  const d=el('div','stat');
+  d.append(el('span','',label),el('b','',value));
+  $('stats').append(d);
+}
+$('bars').replaceChildren();const display=children.length?children:[node];const max=display[0].bytes;const unit=max>=1e9?1e9:max>=1e6?1e6:1e3;const unitname=t(unit===1e9?'GB':unit===1e6?'MB':'KB');const ceilingValue=ceiling(max/unit);$('unit').textContent=t('Size')+', '+unitname;
+for(const item of display){const row=el(children.length?'a':'div','row');if(children.length){row.href='#'+item.id;row.setAttribute('aria-label',displayName(item)+', '+amount(item)+'. '+t('Open category'))}row.style.setProperty('--series',item.color);const label=el('span','label');label.append(el('span','swatch'),el('span','',displayName(item)));const plot=el('span','plot');const bar=el('span','bar');bar.style.setProperty('--w',Math.max(.15,item.bytes/unit/ceilingValue*100)+'%');plot.append(bar);row.append(label,plot,el('span','value',amount(item)),el('span','arrow',children.length?'›':''));$('bars').append(row)}
+$('ticks').replaceChildren();for(let i=0;i<=4;i++)$('ticks').append(el('span','',new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(ceilingValue*i/4)+(i===4?' '+unitname:'')));
 
-$('back').hidden=chain.length===1;$('back').style.display=chain.length===1?'none':'inline-flex';$('back').href='#'+(chain.at(-2)?.id||'disk');$('measured').textContent='Snapshot: '+datefmt.format(new Date(snap.time));if(localdate(new Date(snap.time))!==localdate(new Date()))$('measured').append(el('span','freshness','Historical snapshot'));
+$('back').hidden=chain.length===1;$('back').style.display=chain.length===1?'none':'inline-flex';$('back').href='#'+(chain.at(-2)?.id||'disk');$('measured').textContent=t('Snapshot')+': '+datefmt.format(new Date(snap.time));if(localdate(new Date(snap.time))!==localdate(new Date()))$('measured').append(el('span','freshness',t('Historical snapshot')));
 $('up-button').disabled=chain.length===1;}
-$('up-button').addEventListener('click',()=>{location.hash=$('back').getAttribute('href')});$('expand-button').addEventListener('click',()=>{const expanded=$('app-window').classList.toggle('expanded');$('expand-button').setAttribute('aria-pressed',String(expanded));$('expand-button').setAttribute('aria-label',expanded?'Restore window':'Maximize window')});
+$('up-button').addEventListener('click',()=>{location.hash=$('back').getAttribute('href')});$('expand-button').addEventListener('click',()=>{const expanded=$('app-window').classList.toggle('expanded');$('expand-button').setAttribute('aria-pressed',String(expanded));updateWindowLabel()});
 let changeLimit=50;
 function renderChanges(){
  if(!DATA.snapshots.length)return;
- const snap=DATA.snapshots[selected],c=snap.changes;document.title='Changes · Mac Storage';$('measured').textContent='Snapshot: '+datefmt.format(new Date(snap.time));
+ const snap=DATA.snapshots[selected],c=snap.changes;document.title=t('Changes')+' · '+t('Mac Storage');$('measured').textContent=t('Snapshot')+': '+datefmt.format(new Date(snap.time));
  $('comparison').textContent=c?.before?datefmt.format(new Date(c.before))+' → '+datefmt.format(new Date(c.after)):'';
- const warning=[c?.unverified?'Not comparable: '+c.unverified:'',c?.total_rows>(c?.rows?.length||0)?'Listed '+c.rows.length+' of '+c.total_rows:''].filter(Boolean).join(' · ');$('change-warning').hidden=!warning;$('change-warning').textContent=warning;
+ const warning=[c?.unverified?t('Not comparable')+': '+c.unverified:'',c?.total_rows>(c?.rows?.length||0)?t('Listed')+' '+c.rows.length+' '+t('of')+' '+c.total_rows:''].filter(Boolean).join(' · ');$('change-warning').hidden=!warning;$('change-warning').textContent=warning;
  const status=$('change-status').value,kind=$('change-kind').value,q=$('change-search').value.toLocaleLowerCase();
  const rows=(c?.rows||[]).filter(r=>r.status===status&&(kind==='all'||r.kind===kind)&&r.path.toLocaleLowerCase().includes(q)).sort((a,b)=>(b.delta??b.bytes)-(a.delta??a.bytes));
  const routes=new Map();function index(n){if(n.path)routes.set(n.path,n.id);n.children.forEach(index)}index(snap.tree);
  $('change-rows').replaceChildren();const max=Math.max(1,...rows.map(r=>r.delta||0));
- for(const r of rows.slice(0,changeLimit)){const tr=el('tr');const name=el('td','change-path');const route=routes.get(r.path);const label=el(route?'a':'strong','',r.path.split('/').at(-1));if(route)label.href='#'+route;name.append(label,el('span','',r.path));tr.append(name,el('td','',r.kind==='file'?'File':'Folder'),el('td','number',r.before===null?'—':format(r.before)),el('td','number',format(r.bytes)));const delta=el('td','number growth',r.delta===null?'—':'+'+format(r.delta));if(r.delta!==null){const bar=el('span','growth-meter');bar.style.width=(r.delta/max*100)+'%';delta.append(bar)}tr.append(delta);$('change-rows').append(tr)}
- $('changes-empty').hidden=rows.length>0;$('changes-empty').textContent=!c||c.baseline?'No comparable snapshot':'No entries';$('change-count').textContent=rows.length?'Showing '+Math.min(rows.length,changeLimit)+' of '+rows.length:'';$('changes-more').hidden=rows.length<=changeLimit;
+ for(const r of rows.slice(0,changeLimit)){const tr=el('tr');const name=el('td','change-path');const route=routes.get(r.path);const label=el(route?'a':'strong','',r.path.split('/').at(-1));if(route)label.href='#'+route;name.append(label,el('span','',r.path));tr.append(name,el('td','',t(r.kind==='file'?'File':'Folder')),el('td','number',r.before===null?'—':format(r.before)),el('td','number',format(r.bytes)));const delta=el('td','number growth',r.delta===null?'—':'+'+format(r.delta));if(r.delta!==null){const bar=el('span','growth-meter');bar.style.width=(r.delta/max*100)+'%';delta.append(bar)}tr.append(delta);$('change-rows').append(tr)}
+ $('changes-empty').hidden=rows.length>0;$('changes-empty').textContent=t(!c||c.baseline?'No comparable snapshot':'No entries');$('change-count').textContent=rows.length?t('Showing')+' '+Math.min(rows.length,changeLimit)+' '+t('of')+' '+rows.length:'';$('changes-more').hidden=rows.length<=changeLimit;
 }
 for(const id of ['change-status','change-kind','change-search'])$(id).addEventListener(id==='change-search'?'input':'change',()=>{changeLimit=50;renderChanges()});
 $('changes-more').addEventListener('click',()=>{changeLimit+=50;renderChanges()});
-$('date').addEventListener('change',()=>{selected=Number($('date').value);if(location.hash!=='#changes')location.hash='disk';changeLimit=50;render()});window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0,behavior:'instant'})});render();
-let serviceBusy=false;
-function serviceMessage(text,error=false){if(text)$('service-box').hidden=false;$('service-summary').textContent=text;$('service-summary').className=error?'error':'';}
-async function poll(){
- if(!['http:','https:'].includes(location.protocol)){serviceMessage('Saved copy · service disconnected');return;}
- try{
-  const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(!response.ok)throw Error();const s=await response.json();
-  serviceBusy=!!s.running;$('refresh-button').disabled=serviceBusy;$('refresh-button').textContent=serviceBusy?'Scanning…':'Scan now';
-  const stale=!s.latest||Date.now()-Date.parse(s.latest)>26*3600000;
-  serviceMessage(s.running?'Scanning…':(s.error?'Scan failed':null)||(!s.latest?'No snapshots yet':stale?'Stale data':s.coverage==='partial'?'Partial scan':''),!!s.error||stale);
-  $('service-issues').replaceChildren();const warnings=s.warnings||[];$('service-box').hidden=!s.running&&!s.error&&!stale&&s.coverage!=='partial';$('service-details').hidden=!warnings.length;$('service-count').textContent='Incomplete checks: '+warnings.length;
-  warnings.forEach(w=>{const reason=w.status==='excluded'?'excluded':w.status==='timeout'?'scan timed out':w.status==='unavailable'?'access or read error':w.limited?'scan limit reached':'access errors';$('service-issues').append(el('li','',w.path+' — '+reason))});
-  if(!s.running&&s.latest&&(!DATA.snapshots.length||Date.parse(s.latest)>Date.parse(DATA.snapshots.at(-1).time)))location.reload();
- }catch{serviceMessage('Service unavailable · saved snapshot displayed',true);$('refresh-button').disabled=true;}
+$('date').addEventListener('change',()=>{selected=Number($('date').value);if(location.hash!=='#changes')location.hash='disk';changeLimit=50;render()});window.addEventListener('hashchange',()=>{render();window.scrollTo({top:0,behavior:'instant'})});
+let serviceState=null,starting=false;
+function renderService(){
+  const s=serviceState;
+  const busy=starting||!!s?.running;
+  $('refresh-button').disabled=busy||!s||!!s.connectionError;
+  $('refresh-button').textContent=t(busy?'Scanning…':'Scan now');
+  const stale=s?.latest && Date.now()-Date.parse(s.latest)>26*3600000;
+  let message='';
+  if(!s)message='Connecting to background service…';
+  else if(s.connectionError)message=s.connectionError;
+  else if(busy)message='Scanning…';
+  else if(s.startFailed)message='Could not start scan';
+  else if(s.error)message='Scan failed';
+  else if(!s.latest)message='No snapshots yet';
+  else if(stale)message='Stale data';
+  else if(s.coverage==='partial')message='Partial scan';
+  const warnings=s?.warnings||[];
+  $('service-summary').textContent=t(message);
+  $('service-summary').className=s?.error||stale||s?.offline?'error':'';
+  $('service-box').hidden=!message&&!warnings.length;
+  $('service-details').hidden=!warnings.length;
+  $('service-count').textContent=t('Incomplete checks')+': '+warnings.length;
+  $('service-issues').replaceChildren();
+  for(const w of warnings){
+    const reason=w.status==='excluded'?'excluded':w.status==='timeout'?'scan timed out':w.status==='unavailable'?'access or read error':w.limited?'scan limit reached':'access errors';
+    $('service-issues').append(el('li','',w.path+' — '+t(reason)));
+  }
 }
-$('refresh-button').addEventListener('click',async()=>{if(serviceBusy)return;$('refresh-button').disabled=true;try{const r=await fetch('/api/refresh',{method:'POST',headers:{'X-Storage-Action':'refresh'},signal:AbortSignal.timeout(5000)});if(![202,409].includes(r.status))throw Error();await poll();}catch{serviceMessage('Could not start scan',true);$('refresh-button').disabled=false;}});
-poll();setInterval(poll,5000);
+async function poll(){
+  if(!['http:','https:'].includes(location.protocol)){
+    serviceState={connectionError:'Saved copy · service disconnected'};
+    renderService();
+    return;
+  }
+  try{
+    const response=await fetch('/api/status',{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(!response.ok)throw Error();
+    const s=await response.json();
+    serviceState=s;
+    if(!s.running&&s.latest&&(!DATA.snapshots.length||Date.parse(s.latest)>Date.parse(DATA.snapshots.at(-1).time)))location.reload();
+  }catch{
+    serviceState={offline:true,connectionError:DATA.snapshots.length?'Service unavailable · saved snapshot displayed':'Service unavailable'};
+  }
+  renderService();
+}
+$('refresh-button').addEventListener('click',async()=>{
+  if(starting||serviceState?.running)return;
+  starting=true;
+  renderService();
+  try{
+    const r=await fetch('/api/refresh',{method:'POST',headers:{'X-Storage-Action':'refresh'},signal:AbortSignal.timeout(5000)});
+    if(![202,409].includes(r.status))throw Error();
+    await poll();
+  }catch{
+    serviceState={...serviceState,error:true,startFailed:true};
+  }finally{
+    starting=false;
+    renderService();
+  }
+});
+applyLanguage();
+poll();
+setInterval(poll,5000);
 })();
 </script>
 </body></html>

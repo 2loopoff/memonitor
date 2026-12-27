@@ -202,13 +202,22 @@ class PackagingTests(unittest.TestCase):
    self.assertEqual(reply.call_args.args[0],200)
    self.assertIn('No snapshots yet'.encode(),reply.call_args.args[1])
 
-class EnglishReleaseTests(unittest.TestCase):
- def test_application_strings_are_english(self):
+class ReleaseTests(unittest.TestCase):
+ def test_backend_and_docs_are_english(self):
   import re
   root=Path(__file__).parent
-  for name in ('storage_app.py','service.py','template.html','README.md'):
+  for name in ('storage_app.py','service.py','README.md'):
    with self.subTest(file=name):
     self.assertIsNone(re.search(r'[\u0400-\u04ff]',(root/name).read_text()))
+ def test_dashboard_translates_static_controls_and_accessible_labels(self):
+  import re
+  template=(Path(__file__).parent/'template.html').read_text()
+  labels=re.findall(r'data-i18n>([^<]+)<|(?:aria-label|placeholder)="([^"]+)"',template)
+  labels={a or b for a,b in labels}
+  translations=json.loads(template.split('const translations=',1)[1].split('};',1)[0]+'}')
+  self.assertIn('Disk usage',labels)
+  self.assertFalse(labels-translations.keys())
+  self.assertTrue(all(translations[key] for key in labels))
  def test_retired_files_allowed_only_in_history(self):
   self.assertIn('file is not allowlisted',audit.findings('PRIVACY.md',b'Old documentation'))
   self.assertEqual(audit.findings('PRIVACY.md',b'Old documentation',historical=True),[])
