@@ -3,10 +3,8 @@
 import fcntl
 import argparse, concurrent.futures, datetime as dt, hashlib, json, os, plistlib, stat, subprocess, sys, time
 from pathlib import Path
-from zoneinfo import ZoneInfo
 APP=Path(__file__).resolve().parent
 HOME = Path.home()
-TZ = ZoneInfo('Europe/Moscow')
 DATA_DIR = Path(os.environ.get('MEMONITOR_DATA_DIR', HOME / 'Library' / 'Application Support' / 'memonitor')).expanduser().resolve()
 
 def ensure_runtime():
@@ -77,7 +75,16 @@ def compare(before, after, before_time, after_time):
     return result
 
 
-def now(): return dt.datetime.now(TZ).isoformat(timespec='seconds')
+def local_now():
+    return dt.datetime.now(dt.timezone.utc).astimezone()
+
+def now(): return local_now().isoformat(timespec='seconds')
+
+def snapshot_time(path):
+    # File names use dashes in both the clock time and the UTC offset.
+    stamp = path.stem
+    return dt.datetime.strptime(stamp[:-3] + stamp[-2:], '%Y-%m-%dT%H-%M-%S%z')
+
 def atomic(path,value):
     path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
     tmp=path.with_suffix(path.suffix+'.new');tmp.write_text(value);tmp.replace(path)
@@ -243,7 +250,7 @@ def collect():
 def render(snapshot):
     history=DATA_DIR/'snapshots';history.mkdir(exist_ok=True)
     target=history/(snapshot['time'].replace(':','-')+'.json');atomic(target,json.dumps(snapshot,ensure_ascii=False))
-    recent=sorted(history.glob('*.json'))[-30:];snaps=[finish(json.loads(p.read_text())) for p in recent]
+    recent=sorted(history.glob('*.json'),key=snapshot_time)[-30:];snaps=[finish(json.loads(p.read_text())) for p in recent]
     payload=json.dumps({'snapshots':[{k:v for k,v in snap.items() if k!='inventory'} for snap in snaps]},ensure_ascii=False).replace('</','<\\/')
     html=(APP/'template.html').read_text().replace('__STORAGE_DATA__',payload)
     atomic(DATA_DIR/'index.html',html);atomic(DATA_DIR/'latest.json',json.dumps(snapshot,ensure_ascii=False,indent=2))

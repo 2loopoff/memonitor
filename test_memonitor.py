@@ -6,6 +6,8 @@ import io
 import json
 import plistlib
 import tempfile
+import os
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -89,17 +91,36 @@ class AdaptiveDepthTests(unittest.TestCase):
 
 class ServiceTests(unittest.TestCase):
  def test_schedule_catches_up_after_sleep(self):
-  now=dt.datetime(2026,10,31,12,tzinfo=s.TZ)
-  self.assertTrue(s.due(now,{'time':'2026-10-30T09:35:00+03:00'},{}))
-  self.assertFalse(s.due(now,{'time':'2026-10-31T09:35:00+03:00'},{}))
+  now=dt.datetime(2026,10,31,12).astimezone()
+  self.assertTrue(s.due(now,{'time':(now-dt.timedelta(days=1)).isoformat()},{}))
+  self.assertFalse(s.due(now,{'time':now.isoformat()},{}))
   self.assertFalse(s.due(now.replace(hour=9,minute=29),{},{}))
+ def test_schedule_follows_local_day_and_zone_changes(self):
+  instant=dt.datetime(2026,1,1,0,15,tzinfo=dt.timezone.utc)
+  try:
+   with patch.dict(os.environ,{'TZ':'America/Los_Angeles'}):
+    time.tzset()
+    self.assertEqual(dt.datetime.fromisoformat(s.stamp()).utcoffset(),dt.datetime.now().astimezone().utcoffset())
+    latest={'time':instant.isoformat()}
+    self.assertTrue(s.due(dt.datetime(2026,1,1,9,30).astimezone(),latest,{}))
+    os.environ['TZ']='Asia/Tokyo'
+    time.tzset()
+    self.assertFalse(s.due(dt.datetime(2026,1,1,9,30).astimezone(),latest,{}))
+    self.assertEqual(dt.datetime.fromisoformat(app.now()).utcoffset(),dt.timedelta(hours=9))
+  finally:
+   time.tzset()
+ def test_history_orders_repeated_hour_by_instant(self):
+  earlier=Path('2026-11-01T01-55-00-04-00.json')
+  later=Path('2026-11-01T01-05-00-05-00.json')
+  self.assertLess(app.snapshot_time(earlier),app.snapshot_time(later))
+  self.assertEqual(app.snapshot_time(Path('2026-11-01T11-35-00+05-30.json')),app.snapshot_time(later))
  def test_failed_run_retries_after_one_hour(self):
-  now=dt.datetime(2026,10,31,12,tzinfo=s.TZ)
+  now=dt.datetime(2026,10,31,12).astimezone()
   self.assertFalse(s.due(now,{}, {'attempt':(now-dt.timedelta(minutes=20)).isoformat()}))
   self.assertTrue(s.due(now,{}, {'attempt':(now-dt.timedelta(minutes=61)).isoformat()}))
  def test_failure_preserves_snapshot_and_exposes_error(self):
   with tempfile.TemporaryDirectory() as d:
-   app=Path(d);snapshot={'time':'2026-10-30T09:35:00+03:00'};(app/'latest.json').write_text(json.dumps(snapshot))
+   app=Path(d);snapshot={'time':'2026-10-30T09:35:00+00:00'};(app/'latest.json').write_text(json.dumps(snapshot))
    with patch.object(s,'APP',app),patch.object(s,'DATA_DIR',app),patch.object(s,'STATE',app/'state.json'):
     c=s.Controller();c.state['attempt']=s.stamp()
     with patch.object(s.subprocess,'Popen',side_effect=OSError('test failure')):c.run()

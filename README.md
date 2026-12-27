@@ -4,7 +4,7 @@ A local macOS disk-space monitor with a Windows 98 interface. See what uses spac
 
 ## Install and run
 
-You need **macOS with APFS**, **Git**, **Python 3.11+**, and access to this private repository.
+You need **macOS with APFS**, **Git**, and **Python 3.11+**.
 
 **1. Check Python**
 
@@ -21,7 +21,7 @@ git clone https://github.com/2loopoff/memonitor.git
 cd memonitor
 ```
 
-Authenticate with a GitHub account that can access the repository if prompted. Keep this folder in a permanent location.
+Keep this folder in a permanent location. The background service runs from here.
 
 **3. Enable the background service**
 
@@ -31,7 +31,7 @@ python3 manage.py install
 
 **4. Open http://127.0.0.1:8767/ in your browser.**
 
-The first scan starts automatically and may take a few minutes. After that, data updates every day at **09:30 Europe/Moscow**. Use **Scan now** for an immediate update.
+The first scan starts automatically and may take a few minutes. After that, data updates every day at **09:30 in your Mac’s current time zone**. The dashboard displays snapshots in local time. Use **Scan now** for an immediate update.
 
 You can close Terminal and the browser. The service starts at macOS login and resumes missed scans after wake. It cannot scan while the Mac is asleep, powered off or logged out. No `sudo` is needed.
 
@@ -44,6 +44,8 @@ python3 manage.py stop
 git pull --ff-only
 python3 manage.py start
 ```
+
+Select **Scan now** to regenerate the dashboard with the updated interface.
 
 ## Stop or uninstall
 
@@ -84,7 +86,7 @@ The server listens only on this Mac. Do not expose it through a public tunnel or
 
 ## Development
 
-Only four files run the app: `service.py` (server and schedule), `storage_app.py` (scan and comparison), `template.html` (interface), and `manage.py` (autostart). The remaining files are this README, one test suite, and Git privacy safeguards.
+Only four files run the app: `service.py` (server and schedule), `storage_app.py` (scan and comparison), `template.html` (interface), and `manage.py` (autostart). The remaining files are this README, the license, one test suite, and Git privacy safeguards.
 
 ```sh
 python3 -m unittest discover -p 'test_*.py'
@@ -93,3 +95,7 @@ python3 scripts/check_release.py
 ```
 
 Enable hooks in each clone and use a GitHub noreply commit email. The allowlist and hooks check staged files and Git history for accidental runtime data and common secret patterns. They are not a guarantee: review diffs before pushing. Tests use synthetic data and do not scan your computer.
+
+## License
+
+[MIT](LICENSE)

@@ -11,7 +11,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from storage_app import DATA_DIR, TZ, ensure_runtime
+from storage_app import DATA_DIR, ensure_runtime, local_now, now as stamp
 
 APP = Path(__file__).resolve().parent
 PORT = 8767
@@ -24,14 +24,11 @@ def read_json(path, default=None):
     except (OSError, ValueError):
         return default
 
-def stamp():
-    return dt.datetime.now(TZ).isoformat(timespec='seconds')
-
 def due(now, latest, state):
     if now.hour * 60 + now.minute < 570:
         return False
     try:
-        if dt.datetime.fromisoformat(latest['time']).astimezone(TZ).date() >= now.date():
+        if dt.datetime.fromisoformat(latest['time']).astimezone().date() >= now.date():
             return False
     except (KeyError, TypeError, ValueError):
         pass
@@ -62,7 +59,7 @@ class Controller:
             latest = read_json(DATA_DIR / 'latest.json', {})
             return {**self.state, 'latest': latest.get('time'), 'coverage': latest.get('status'),
                     'warnings': latest.get('warnings', []), 'limitations': latest.get('limitations'),
-                    'schedule': 'Daily at 09:30 MSK; missed scans run after wake'}
+                    'schedule': 'Daily at 09:30 local time. Missed scans run after wake.'}
 
     def start(self, reason):
         with self.lock:
@@ -89,7 +86,7 @@ class Controller:
                 process.wait(timeout=10)
                 raise RuntimeError('timeout')
             latest = read_json(DATA_DIR / 'latest.json', {})
-            if code != 0 or latest.get('time', '') < self.state['attempt']:
+            if code != 0 or dt.datetime.fromisoformat(latest['time']) < dt.datetime.fromisoformat(self.state['attempt']):
                 raise RuntimeError('refresh failed')
         except Exception:
             error = 'Scan failed. The last saved snapshot is displayed. Retry automatically or select Scan now.'
@@ -103,7 +100,7 @@ class Controller:
 
     def schedule(self):
         while not self.stopping:
-            if due(dt.datetime.now(TZ), read_json(DATA_DIR / 'latest.json', {}), self.state):
+            if due(local_now(), read_json(DATA_DIR / 'latest.json', {}), self.state):
                 self.start('daily')
             time.sleep(30)
 

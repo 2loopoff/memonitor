@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 PUBLIC_FILES={
     '.gitignore','.githooks/pre-commit','.githooks/pre-push',
-    'README.md','manage.py','service.py','storage_app.py',
+    'README.md','LICENSE','manage.py','service.py','storage_app.py',
     'template.html',
     'test_memonitor.py',
     'scripts/check_release.py',

@@ -16,7 +16,7 @@
 </head>
 <body>
 <div class="window" id="app-window">
-<header><div class="top"><a class="brand" href="#disk"><span class="drive" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16M8 17h1M12 17h1"/></svg></span>Mac Storage <span class="local">Local to this computer</span></a><div class="title-buttons"><button class="title-button" id="expand-button" aria-label="Maximize window" aria-pressed="false">▣</button></div></div><nav class="menu" aria-label="Toolbar"><a href="#disk"><u>E</u>ntire disk</a><button id="up-button" disabled><u>U</u>p one level</button><button id="refresh-button" disabled>Scan now</button><span class="schedule">Daily · 09:30 MSK</span></nav></header>
+<header><div class="top"><a class="brand" href="#disk"><span class="drive" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 14h16M8 17h1M12 17h1"/></svg></span>Mac Storage <span class="local">Local to this computer</span></a><div class="title-buttons"><button class="title-button" id="expand-button" aria-label="Maximize window" aria-pressed="false">▣</button></div></div><nav class="menu" aria-label="Toolbar"><a href="#disk"><u>E</u>ntire disk</a><button id="up-button" disabled><u>U</u>p one level</button><button id="refresh-button" disabled>Scan now</button><span class="schedule">Daily · 09:30 local time</span></nav></header>
 <main>
 <nav class="view-tabs" aria-label="Views"><a id="disk-tab" href="#disk">Disk usage</a><a id="changes-tab" href="#changes">Changes</a></nav>
 <div class="navigation"><div class="address"><span>Address:</span><nav class="crumbs" id="crumbs" aria-label="Category path"></nav></div><select id="date" class="date" aria-label="Snapshot date"></select></div>
@@ -44,8 +44,8 @@
 (()=>{'use strict';const DATA=JSON.parse(document.getElementById('storage-data').textContent);let selected=DATA.snapshots.length-1;
 const $=id=>document.getElementById(id);const fmt=n=>new Intl.NumberFormat('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n);const format=n=>n>=1e9?fmt(n/1e9)+' GB':n>=1e6?fmt(n/1e6)+' MB':n>=1e3?fmt(n/1e3)+' KB':n+' B';
 const lower=n=>/lower bound|some directories|measured portion|Containers/i.test(n.note||'');const amount=n=>(lower(n)?'≥ ':'')+format(n.bytes);
-const datefmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Europe/Moscow'});
-const localdate=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Moscow',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
+const datefmt=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZoneName:'shortOffset'});
+const localdate=d=>new Intl.DateTimeFormat('en-CA',{year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 function el(tag,cls,text){const x=document.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;}
 for(let i=DATA.snapshots.length-1;i>=0;i--){const o=el('option','',datefmt.format(new Date(DATA.snapshots[i].time)));o.value=i;$('date').append(o)}$('date').value=selected;
 function find(id){let n=DATA.snapshots[selected].tree,chain=[n];for(const part of id.split('/').slice(1)){const next=n.children.find(c=>c.id===n.id+'/'+part);if(!next)return [DATA.snapshots[selected].tree];n=next;chain.push(n)}return chain}
@@ -58,14 +58,14 @@ $('bars').replaceChildren();const display=children.length?children:[node];const 
 for(const item of display){const row=el(children.length?'a':'div','row');if(children.length){row.href='#'+item.id;row.setAttribute('aria-label',item.name+', '+amount(item)+'. Open category')}row.style.setProperty('--series',item.color);const label=el('span','label');label.append(el('span','swatch'),el('span','',item.name));const plot=el('span','plot');const bar=el('span','bar');bar.style.setProperty('--w',Math.max(.15,item.bytes/unit/ceilingValue*100)+'%');plot.append(bar);row.append(label,plot,el('span','value',amount(item)),el('span','arrow',children.length?'›':''));$('bars').append(row)}
 $('ticks').replaceChildren();for(let i=0;i<=4;i++)$('ticks').append(el('span','',new Intl.NumberFormat('en-GB',{maximumFractionDigits:2}).format(ceilingValue*i/4)+(i===4?' '+unitname:'')));
 
-$('back').hidden=chain.length===1;$('back').style.display=chain.length===1?'none':'inline-flex';$('back').href='#'+(chain.at(-2)?.id||'disk');$('measured').textContent='Snapshot: '+datefmt.format(new Date(snap.time))+' MSK';if(localdate(new Date(snap.time))!==localdate(new Date()))$('measured').append(el('span','freshness','Historical snapshot'));
+$('back').hidden=chain.length===1;$('back').style.display=chain.length===1?'none':'inline-flex';$('back').href='#'+(chain.at(-2)?.id||'disk');$('measured').textContent='Snapshot: '+datefmt.format(new Date(snap.time));if(localdate(new Date(snap.time))!==localdate(new Date()))$('measured').append(el('span','freshness','Historical snapshot'));
 $('up-button').disabled=chain.length===1;}
 $('up-button').addEventListener('click',()=>{location.hash=$('back').getAttribute('href')});$('expand-button').addEventListener('click',()=>{const expanded=$('app-window').classList.toggle('expanded');$('expand-button').setAttribute('aria-pressed',String(expanded));$('expand-button').setAttribute('aria-label',expanded?'Restore window':'Maximize window')});
 let changeLimit=50;
 function renderChanges(){
  if(!DATA.snapshots.length)return;
- const snap=DATA.snapshots[selected],c=snap.changes;document.title='Changes · Mac Storage';$('measured').textContent='Snapshot: '+datefmt.format(new Date(snap.time))+' MSK';
- $('comparison').textContent=c?.before?datefmt.format(new Date(c.before))+' → '+datefmt.format(new Date(c.after))+' MSK':'';
+ const snap=DATA.snapshots[selected],c=snap.changes;document.title='Changes · Mac Storage';$('measured').textContent='Snapshot: '+datefmt.format(new Date(snap.time));
+ $('comparison').textContent=c?.before?datefmt.format(new Date(c.before))+' → '+datefmt.format(new Date(c.after)):'';
  const warning=[c?.unverified?'Not comparable: '+c.unverified:'',c?.total_rows>(c?.rows?.length||0)?'Listed '+c.rows.length+' of '+c.total_rows:''].filter(Boolean).join(' · ');$('change-warning').hidden=!warning;$('change-warning').textContent=warning;
  const status=$('change-status').value,kind=$('change-kind').value,q=$('change-search').value.toLocaleLowerCase();
  const rows=(c?.rows||[]).filter(r=>r.status===status&&(kind==='all'||r.kind===kind)&&r.path.toLocaleLowerCase().includes(q)).sort((a,b)=>(b.delta??b.bytes)-(a.delta??a.bytes));
